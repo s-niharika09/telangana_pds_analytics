@@ -272,7 +272,5 @@ telangana-pds-analytics-dashboard/
 
 **Sakiley Niharika**
 
-Project Domain: Public Distribution System Analytics, Machine Learning, Data Visualization, and Geospatial Intelligenc.
-
 ```
 ```
