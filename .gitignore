@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Large Data Files
+*.csv
+*.xlsx
+*.xls
+*.parquet
+
+# Model Files
+*.pkl
+*.joblib
+*.h5
+
+# Cache
+.cache/
+
+# Temporary Files
+temp/
+tmp/
+
+# Python Packaging
+build/
+dist/
+*.egg-info/
+
+# Environment Variables
+.env
