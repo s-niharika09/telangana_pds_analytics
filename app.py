@@ -205,12 +205,7 @@ with right_col:
 
         fig_map.update_layout(
             mapbox_style="carto-positron",
-            margin=dict(
-                l=0,
-                r=0,
-                t=0,
-                b=0
-            )
+            margin=dict(l=0, r=0, t=0, b=0)
         )
 
         st.plotly_chart(
@@ -233,7 +228,7 @@ cluster_summary = (
         "utilization_ratio":"mean",
         "rolling_mean_trans_3m":"mean",
         "trans_volatility":"mean",
-        "portability_rate":"mean"
+        "portability_rate":"mean"  # Ensure this column exists in fps_clustered_final.csv
     })
     .round(3)
 )
@@ -307,43 +302,25 @@ st.markdown("---")
 st.subheader("🔍 Shop Deep Dive")
 
 if shop_selection == "All":
-
-    st.info(
-        "Select a Shop Number from the sidebar."
-    )
-
+    st.info("Select a Shop Number from the sidebar.")
 else:
-
     shop_data = filtered_df.copy()
 
     if not shop_data.empty:
+        cluster_id = shop_data["Cluster"].iloc[0]
+        cluster_name = shop_data["Cluster_Name"].iloc[0]
 
-        cluster_id = (
-            shop_data["Cluster"].iloc[0]
-        )
-
-        cluster_name = (
-            shop_data["Cluster_Name"].iloc[0]
-        )
-
-        st.success(
-            f"Shop {shop_selection} | "
-            f"Cluster: {cluster_name}"
-        )
+        st.success(f"Shop {shop_selection} | Cluster: {cluster_name}")
 
         cluster_info = {
             0:"🟢 High Performing",
             1:"🔵 Stable",
             2:"🟡 Medium Risk",
-            3:"🔴 Underperforming"
+            3:"🔴 Underperforming",
+            4:"🟣 Seasonal" # Added to account for potential 5th cluster
         }
 
-        st.info(
-            cluster_info.get(
-                cluster_id,
-                "Cluster Group"
-            )
-        )
+        st.info(cluster_info.get(cluster_id, "Cluster Group"))
 
         features = [
             "utilization_ratio",
@@ -352,10 +329,7 @@ else:
             "portability_volatility"
         ]
 
-        available_features = [
-            f for f in features
-            if f in df.columns
-        ]
+        available_features = [f for f in features if f in df.columns]
 
         cluster_avg = (
             df[df["Cluster"] == cluster_id]
@@ -390,9 +364,7 @@ else:
 
         fig_radar.update_layout(
             polar=dict(
-                radialaxis=dict(
-                    visible=True
-                )
+                radialaxis=dict(visible=True)
             ),
             height=500
         )
@@ -402,19 +374,12 @@ else:
             use_container_width=True
         )
 
-        with st.expander(
-            "View Exact Metric Values"
-        ):
-
+        with st.expander("View Exact Metric Values"):
             comparison = pd.DataFrame({
                 "Shop Value": shop_values,
                 "Cluster Average": cluster_avg
             })
-
-            st.dataframe(
-                comparison,
-                use_container_width=True
-            )
+            st.dataframe(comparison, use_container_width=True)
 
 # =====================================================
 # FOOTER
@@ -423,8 +388,7 @@ else:
 st.markdown("---")
 
 st.caption(
-    "Telangana PDS FPS Dashboard | "
-    "Built using Streamlit, Plotly & Clustering Analysis"
+    "Telangana PDS FPS Dashboard | Built using Streamlit, Plotly & Clustering Analysis"
 )
 
 #======================================================
@@ -441,24 +405,20 @@ risk_df["Risk_Score"] = (
 )
 
 top_risk = (
-    risk_df.sort_values(
-        "Risk_Score",
-        ascending=False
-    )
-    [["shopNo",
-      "distName",
-      "Risk_Score",
-      "Cluster_Name"]]
+    risk_df.sort_values("Risk_Score", ascending=False)
+    [["shopNo", "distName", "Risk_Score", "Cluster_Name"]]
     .head(10)
 )
 
-st.dataframe(top_risk, use_container_width=True)
+# Fix: Cast shopNo to string for proper categorical rendering
+top_risk["shopNo_str"] = top_risk["shopNo"].astype(str)
 
-# Horizontal Bar Chart
+st.dataframe(top_risk[["shopNo", "distName", "Risk_Score", "Cluster_Name"]], use_container_width=True)
+
 fig_risk = px.bar(
     top_risk.sort_values("Risk_Score"),
     x="Risk_Score",
-    y="shopNo",
+    y="shopNo_str",
     color="Cluster_Name",
     orientation="h",
     text="Risk_Score",
@@ -477,10 +437,7 @@ fig_risk.update_layout(
     showlegend=True
 )
 
-st.plotly_chart(
-    fig_risk,
-    use_container_width=True
-)
+st.plotly_chart(fig_risk, use_container_width=True)
 
 #====================================================
 # 🏆 Top Performing Shops
@@ -489,23 +446,19 @@ st.plotly_chart(
 st.subheader("🏆 Top Performing Shops")
 
 top_shops = (
-    filtered_df.sort_values(
-        "utilization_ratio",
-        ascending=False
-    )
-    [["shopNo",
-      "distName",
-      "utilization_ratio",
-      "Cluster_Name"]]
+    filtered_df.sort_values("utilization_ratio", ascending=False)
+    [["shopNo", "distName", "utilization_ratio", "Cluster_Name"]]
     .head(10)
 )
 
-st.dataframe(top_shops, use_container_width=True)
+top_shops["shopNo_str"] = top_shops["shopNo"].astype(str)
+
+st.dataframe(top_shops[["shopNo", "distName", "utilization_ratio", "Cluster_Name"]], use_container_width=True)
 
 fig_top = px.bar(
-    top_shops,
+    top_shops.sort_values("utilization_ratio"),
     x="utilization_ratio",
-    y="shopNo",
+    y="shopNo_str",
     color="Cluster_Name",
     orientation="h",
     text="utilization_ratio",
@@ -518,10 +471,7 @@ fig_top.update_layout(
     height=500
 )
 
-st.plotly_chart(
-    fig_top,
-    use_container_width=True
-)
+st.plotly_chart(fig_top, use_container_width=True)
 
 #===================================================
 # Least Performing Shops
@@ -530,22 +480,19 @@ st.plotly_chart(
 st.subheader("📉 Least Performing Shops")
 
 bottom_shops = (
-    filtered_df.sort_values(
-        "utilization_ratio"
-    )
-    [["shopNo",
-      "distName",
-      "utilization_ratio",
-      "Cluster_Name"]]
+    filtered_df.sort_values("utilization_ratio")
+    [["shopNo", "distName", "utilization_ratio", "Cluster_Name"]]
     .head(10)
 )
 
-st.dataframe(bottom_shops, use_container_width=True)
+bottom_shops["shopNo_str"] = bottom_shops["shopNo"].astype(str)
+
+st.dataframe(bottom_shops[["shopNo", "distName", "utilization_ratio", "Cluster_Name"]], use_container_width=True)
 
 fig_bottom = px.bar(
-    bottom_shops,
+    bottom_shops.sort_values("utilization_ratio", ascending=False),
     x="utilization_ratio",
-    y="shopNo",
+    y="shopNo_str",
     color="Cluster_Name",
     orientation="h",
     text="utilization_ratio",
@@ -558,10 +505,7 @@ fig_bottom.update_layout(
     height=500
 )
 
-st.plotly_chart(
-    fig_bottom,
-    use_container_width=True
-)
+st.plotly_chart(fig_bottom, use_container_width=True)
 
 #======================================================
 # 🏅 District Ranking
@@ -588,10 +532,7 @@ fig_rank = px.bar(
     color="utilization_ratio"
 )
 
-st.plotly_chart(
-    fig_rank,
-    use_container_width=True
-)
+st.plotly_chart(fig_rank, use_container_width=True)
 
 #===================================================
 # 🌾 Commodity Distribution
@@ -609,16 +550,16 @@ commodity_cols = [
     "kerosene"
 ]
 
+# Ensure only existing commodity columns are used to prevent KeyError
+available_commodities = [c for c in commodity_cols if c in filtered_df.columns]
+
 commodity_data = (
-    filtered_df[commodity_cols]
+    filtered_df[available_commodities]
     .sum()
     .reset_index()
 )
 
-commodity_data.columns = [
-    "Commodity",
-    "Quantity"
-]
+commodity_data.columns = ["Commodity", "Quantity"]
 
 fig = px.bar(
     commodity_data,
@@ -627,7 +568,4 @@ fig = px.bar(
     color="Commodity"
 )
 
-st.plotly_chart(
-    fig,
-    use_container_width=True
-)
+st.plotly_chart(fig, use_container_width=True)
